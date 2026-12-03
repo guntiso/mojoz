@@ -77,7 +77,6 @@ json name:  string
 scala name: java.time.LocalTime
 jdbc:
 - TIME
-- TIME_WITH_TIMEZONE
 yaml:
 - time
 sql:
@@ -93,13 +92,52 @@ json name:  string
 scala name: java.time.LocalDateTime
 jdbc:
 - TIMESTAMP
-- TIMESTAMP_WITH_TIMEZONE
 yaml:
 - dateTime
 sql:
 - timestamp
 cql:
 - timestamp
+
+
+type:       timestamptz
+xsd name:   dateTime
+json name:  string
+scala name: java.time.OffsetDateTime
+jdbc:
+- TIMESTAMP_WITH_TIMEZONE
+- (TIMESTAMP WITH TIME ZONE)
+yaml:
+- timestamptz
+sql:
+- timestamp with time zone
+postgresql:
+- timestamptz
+postgresql jdbc:
+- (TIMESTAMPTZ)
+oracle jdbc:
+- "-101"    # oracle.jdbc.OracleTypes.TIMESTAMPTZ
+cql:
+- timestamp
+
+
+type:       timetz
+xsd name:   time
+json name:  string
+scala name: java.time.OffsetTime
+jdbc:
+- TIME_WITH_TIMEZONE
+- (TIME WITH TIME ZONE)
+yaml:
+- timetz
+sql:
+- time with time zone
+postgresql:
+- timetz
+postgresql jdbc:
+- (TIMETZ)
+cql:
+- time
 
 
 type:       short
@@ -310,10 +348,6 @@ xsd name:   anyType
 scala name: Any
 yaml:
 - any
-
-
-type: ora_TIMESTAMPTZ
-jdbc: -101
 
 
 type: ora_INTERVALDS

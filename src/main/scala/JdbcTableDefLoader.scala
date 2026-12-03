@@ -275,14 +275,12 @@ abstract class JdbcTableDefLoader(typeDefs: Seq[TypeDef]) {
       val generic = td.jdbcLoad.get("jdbc").getOrElse(Nil)
       (specific ++ (generic filterNot specific.contains)).map(_ -> td)
     }
-  def jdbcTypeToMojozType(jdbcTypeCode: Int, size: Int, frac: Int) =
-    jdbcLoadInfoToTypeDef.find { case (jl, td) =>
-      jl.jdbcTypeCode == jdbcTypeCode &&
-      jl.minSize.map(_ <= size).getOrElse(true) &&
-      jl.maxSize.map(_ >= size).getOrElse(true) &&
-      jl.minFractionDigits.map(_ <= frac).getOrElse(true) &&
-      jl.maxFractionDigits.map(_ >= frac).getOrElse(true)
-    }.map { case (jl, td) =>
+  private def jdbcLoadInfoMatches(jl: JdbcLoadInfo, size: Int, frac: Int) =
+      jl.minSize.forall(_ <= size) &&
+      jl.maxSize.forall(_ >= size) &&
+      jl.minFractionDigits.forall(_ <= frac) &&
+      jl.maxFractionDigits.forall(_ >= frac)
+  private def typeFromJdbcLoadInfo(jl: JdbcLoadInfo, td: TypeDef, size: Int, frac: Int) = {
       val length = jl.targetLength match {
         case Some(null) => Some(size) // xxx Some(null) means copy from source
         case x => x.map(_.intValue)
@@ -297,6 +295,16 @@ abstract class JdbcTableDefLoader(typeDefs: Seq[TypeDef]) {
       }
       val isComplexType = false
       Type(td.name, length, totalDigits, fractionDigits, isComplexType)
+  }
+  protected def mojozTypeFromDbTypeName(dbTypeName: String, size: Int, frac: Int): Option[Type] =
+    jdbcLoadInfoToTypeDef.collectFirst {
+      case (jl, td) if jl.jdbcTypeNameOrCode == dbTypeName && jdbcLoadInfoMatches(jl, size, frac) =>
+        typeFromJdbcLoadInfo(jl, td, size, frac)
+    }
+  def jdbcTypeToMojozType(jdbcTypeCode: Int, size: Int, frac: Int) =
+    jdbcLoadInfoToTypeDef.collectFirst {
+      case (jl, td) if jl.jdbcTypeCode == jdbcTypeCode && jdbcLoadInfoMatches(jl, size, frac) =>
+        typeFromJdbcLoadInfo(jl, td, size, frac)
     }.getOrElse {
       val jdbcTypeName = jdbcCodeToTypeName.get(jdbcTypeCode) getOrElse ""
       sys.error(
@@ -305,37 +313,17 @@ abstract class JdbcTableDefLoader(typeDefs: Seq[TypeDef]) {
     }
 
   def dbTypeNameToMojozType(dbTypeName: String, size: Int, frac: Int) =
-    jdbcLoadInfoToTypeDef.find { case (jl, td) =>
-      jl.jdbcTypeNameOrCode == dbTypeName &&
-      jl.minSize.map(_ <= size).getOrElse(true) &&
-      jl.maxSize.map(_ >= size).getOrElse(true) &&
-      jl.minFractionDigits.map(_ <= frac).getOrElse(true) &&
-      jl.maxFractionDigits.map(_ >= frac).getOrElse(true)
-    }.map { case (jl, td) =>
-      val length = jl.targetLength match {
-        case Some(null) => Some(size) // xxx Some(null) means copy from source
-        case x => x.map(_.intValue)
-      }
-      val totalDigits = jl.targetTotalDigits match {
-        case Some(null) => Some(size) // xxx Some(null) means copy from source
-        case x => x.map(_.intValue)
-      }
-      val fractionDigits = jl.targetFractionDigits match {
-        case Some(null) => Some(frac) // xxx Some(null) means copy from source
-        case x => x.map(_.intValue)
-      }
-      val isComplexType = false
-      Type(td.name, length, totalDigits, fractionDigits, isComplexType)
-    }.getOrElse {
+    mojozTypeFromDbTypeName(dbTypeName, size, frac).getOrElse {
       sys.error(
         s"Failed to convert db type (name: $dbTypeName, size: $size, fractionDigits: $frac)" +
           " to mojoz type - mo match found")
     }
 
   private val ident         =  "[_\\p{IsLatin}][_\\p{IsLatin}0-9]*"
-  private val PlainTypeName = s"^($ident|$ident +$ident|$ident +$ident +$ident) +ARRAY$$".r
-  private val SizedTypeName = s"^($ident|$ident +$ident|$ident +$ident +$ident)\\((\\d+)\\) *ARRAY$$".r
-  private val FracTypeName  = s"^($ident|$ident +$ident|$ident +$ident +$ident)\\((\\d+), *(\\d+)\\) *ARRAY$$".r
+  private val typeName      = s"$ident(?: +$ident){0,3}"
+  private val PlainTypeName = s"^($typeName) +ARRAY$$".r
+  private val SizedTypeName = s"^($typeName)\\((\\d+)\\) *ARRAY$$".r
+  private val FracTypeName  = s"^($typeName)\\((\\d+), *(\\d+)\\) *ARRAY$$".r
   protected def fallbackType(jdbcColumnType: JdbcColumnType): Type = null
   def toMojozElementType(jdbcColumnType: JdbcColumnType): Type = jdbcColumnType.dbTypeName match {
     case PlainTypeName(dbTypeName)             => dbTypeNameToMojozType(dbTypeName, 0, 0)
@@ -503,6 +491,18 @@ object JdbcTableDefLoader {
         jdbcColumnType.dbTypeName.stripPrefix("_").toUpperCase,
         jdbcColumnType.size,
         jdbcColumnType.fractionDigits)
+    // PostgreSQL uses Types.TIMESTAMP for both timestamp and timestamptz, and
+    // Types.TIME for both time and timetz. The database type name distinguishes them.
+    override def toMojozType(jdbcColumnType: JdbcColumnType): Type = jdbcColumnType.jdbcTypeCode match {
+      case Types.ARRAY => super.toMojozType(jdbcColumnType)
+      case _ =>
+        val name = jdbcColumnType.dbTypeName
+        val size = jdbcColumnType.size
+        val frac = jdbcColumnType.fractionDigits
+        mojozTypeFromDbTypeName(name, size, frac)
+          .orElse(mojozTypeFromDbTypeName(name.toUpperCase(java.util.Locale.ROOT), size, frac))
+          .getOrElse(super.toMojozType(jdbcColumnType))
+    }
   }
   private[in] class Other(typeDefs: Seq[TypeDef] = TypeMetadata.customizedTypeDefs) extends JdbcTableDefLoader(typeDefs) {
     override def checkConstraints(conn: Connection,

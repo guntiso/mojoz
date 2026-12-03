@@ -27,6 +27,8 @@ columns:
 - decimal266_col        * decimal 26 6
 - date_col              * date
 - datetime_col          * dateTime
+- timestamptz_col       * timestamptz
+- timetz_col            * timetz
 - string60_col          * 60
 - string6k_col          * 6000
 - string_nolen_col      *
@@ -140,6 +142,8 @@ columns:
 - decimal266_col          decimal 26 6
 - date_col                date
 - datetime_col            dateTime
+- timestamptz_col         timestamptz
+- timetz_col              timetz
 - string60_col            60
 - string6k_col            6000
 - boolean_col             boolean

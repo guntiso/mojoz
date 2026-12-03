@@ -21,6 +21,8 @@ class ArrayTestView1 extends Dto {
   var decimal266Col: List[scala.math.BigDecimal] = Nil
   var dateCol: List[java.time.LocalDate] = Nil
   var datetimeCol: List[java.time.LocalDateTime] = Nil
+  var timestamptzCol: List[java.time.OffsetDateTime] = Nil
+  var timetzCol: List[java.time.OffsetTime] = Nil
   var string60Col: List[String] = Nil
   var string6kCol: List[String] = Nil
   var booleanCol: List[java.lang.Boolean] = Nil
@@ -217,6 +219,8 @@ class TypesTestView1 extends Dto {
   var decimal266Col: scala.math.BigDecimal = null
   var dateCol: java.time.LocalDate = null
   var datetimeCol: java.time.LocalDateTime = null
+  var timestamptzCol: java.time.OffsetDateTime = null
+  var timetzCol: java.time.OffsetTime = null
   var string60Col: String = null
   var string6kCol: String = null
   var booleanCol: java.lang.Boolean = null

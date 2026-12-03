@@ -25,6 +25,8 @@ fields:
 - decimal266_col
 - date_col
 - datetime_col
+- timestamptz_col
+- timetz_col
 - string60_col
 - string6k_col
 - boolean_col
@@ -41,6 +43,8 @@ fields:
 - decimal266_col
 - date_col
 - datetime_col
+- timestamptz_col
+- timetz_col
 - string60_col
 - string6k_col
 - boolean_col

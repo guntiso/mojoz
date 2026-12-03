@@ -115,6 +115,10 @@
       </xs:element>
       <xs:element name="DatetimeCol" minOccurs="0" maxOccurs="unbounded" type="xs:dateTime">
       </xs:element>
+      <xs:element name="TimestamptzCol" minOccurs="0" maxOccurs="unbounded" type="xs:dateTime">
+      </xs:element>
+      <xs:element name="TimetzCol" minOccurs="0" maxOccurs="unbounded" type="xs:time">
+      </xs:element>
       <xs:element name="String60Col" minOccurs="0" maxOccurs="unbounded">
         <xs:simpleType>
           <xs:restriction base="xs:string">
@@ -969,6 +973,10 @@
       <xs:element name="DateCol" nillable="true" minOccurs="0" type="xs:date">
       </xs:element>
       <xs:element name="DatetimeCol" nillable="true" minOccurs="0" type="xs:dateTime">
+      </xs:element>
+      <xs:element name="TimestamptzCol" nillable="true" minOccurs="0" type="xs:dateTime">
+      </xs:element>
+      <xs:element name="TimetzCol" nillable="true" minOccurs="0" type="xs:time">
       </xs:element>
       <xs:element name="String60Col" nillable="true" minOccurs="0">
         <xs:simpleType>

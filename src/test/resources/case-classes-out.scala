@@ -27,6 +27,8 @@ case class ArrayTestView1 (
   decimal266Col: List[scala.math.BigDecimal] = Nil,
   dateCol: List[java.time.LocalDate] = Nil,
   datetimeCol: List[java.time.LocalDateTime] = Nil,
+  timestamptzCol: List[java.time.OffsetDateTime] = Nil,
+  timetzCol: List[java.time.OffsetTime] = Nil,
   string60Col: List[String] = Nil,
   string6kCol: List[String] = Nil,
   booleanCol: List[java.lang.Boolean] = Nil
@@ -227,6 +229,8 @@ case class TypesTestView1 (
   decimal266Col: scala.math.BigDecimal = null,
   dateCol: java.time.LocalDate = null,
   datetimeCol: java.time.LocalDateTime = null,
+  timestamptzCol: java.time.OffsetDateTime = null,
+  timetzCol: java.time.OffsetTime = null,
   string60Col: String = null,
   string6kCol: String = null,
   booleanCol: java.lang.Boolean = null,
